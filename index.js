@@ -312,52 +312,67 @@ app.post("/contact", async (req, res) => {
     }
 });
 
-app.post("/ffc/register" , async(req,res)=>{
+app.post("/ffc/register", async (req, res) => {
+  const apiKey = req.headers["x-api-key"];
 
-    if (req.headers["x-api-key"] !== process.env.MAIL_SERVICE_KEY) {
-        return res.status(401).json({
-            success: false,
-            error: "Unauthorized"
-        });
-    }
+  if (apiKey !== process.env.MAIL_SERVICE_KEY) {
+    return res.status(401).json({
+      success: false,
+      error: "Unauthorized"
+    });
+  }
 
-    try{
+  const { email } = req.body ?? {};
 
-        const {email} = req.body;
-        const otp = generateOtp();
-        const emailSubject = "Your FreeFlowEdge Verification OTP";
-        const emailBody = `
-                        <div style="font-family: Arial, sans-serif;">
-                            <h2>Verify your FreeFlowEdge account</h2>
-                            <p>Your verification OTP is:</p>
+  if (typeof email !== "string" || !email.trim()) {
+    return res.status(400).json({
+      success: false,
+      error: "Email is required"
+    });
+  }
 
-                            <h1 style="color: #dc3545; letter-spacing: 6px;">
-                            ${otp}
-                            </h1>
+  try {
+    const otp = generateOtp();
+    const emailSubject = "Your FreeFlowEdge Verification OTP";
 
-                            <p>This OTP will expire in 5 minutes.</p>
-                            <p>If you did not request this OTP, you can ignore this email.</p>
-                        </div>
-                        `;
-        await transporter.sendMail({
-            from: process.env.MAIL,
-            to: email,
-            subject: emailSubject,
-            html: emailBody
-        });
+    const emailBody = `
+      <div style="font-family: Arial, sans-serif;">
+        <h2>Verify your FreeFlowEdge account</h2>
 
-        const msg = {success : true};
+        <p>Your verification OTP is:</p>
 
-        return msg;
+        <h1 style="color: #dc3545; letter-spacing: 6px;">
+          ${otp}
+        </h1>
 
-    } catch (error) {
-        console.error("SMTP ERROR:", error);
-        return res.status(500).json({
-            success: false,
-            error: "Could not send your message. Please try again later."
-        });
-    }
+        <p>This OTP will expire in 5 minutes.</p>
 
+        <p>
+          If you did not request this OTP,
+          you can ignore this email.
+        </p>
+      </div>
+    `;
+
+    await transporter.sendMail({
+      from: process.env.MAIL,
+      to: email.trim(),
+      subject: emailSubject,
+      html: emailBody
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "OTP sent successfully"
+    });
+  } catch (error) {
+    console.error("SMTP ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      error: "Could not send OTP. Please try again later."
+    });
+  }
 });
 
 export default app;
