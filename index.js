@@ -1,6 +1,7 @@
 import express from "express";
 import nodemailer from "nodemailer";
 import cors from 'cors';
+import { randomInt } from 'crypto';
 
 const app = express();
 
@@ -15,6 +16,10 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+const generateOtp = () => {
+  return randomInt(1000, 10000).toString();
+};
 
 const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -305,6 +310,54 @@ app.post("/contact", async (req, res) => {
             error: "Could not send your message. Please try again later."
         });
     }
+});
+
+app.post("/ffc/register" , async(req,res)=>{
+
+    if (req.headers["x-api-key"] !== process.env.MAIL_SERVICE_KEY) {
+        return res.status(401).json({
+            success: false,
+            error: "Unauthorized"
+        });
+    }
+
+    try{
+
+        const {email} = req.body;
+        const otp = generateOtp();
+        const emailSubject = "Your FreeFlowEdge Verification OTP";
+        const emailBody = `
+                        <div style="font-family: Arial, sans-serif;">
+                            <h2>Verify your FreeFlowEdge account</h2>
+                            <p>Your verification OTP is:</p>
+
+                            <h1 style="color: #dc3545; letter-spacing: 6px;">
+                            ${otp}
+                            </h1>
+
+                            <p>This OTP will expire in 5 minutes.</p>
+                            <p>If you did not request this OTP, you can ignore this email.</p>
+                        </div>
+                        `;
+        await transporter.sendMail({
+            from: process.env.MAIL,
+            to: email,
+            subject: emailSubject,
+            html: emailBody
+        });
+
+        const msg = {success : true};
+
+        return msg;
+
+    } catch (error) {
+        console.error("SMTP ERROR:", error);
+        return res.status(500).json({
+            success: false,
+            error: "Could not send your message. Please try again later."
+        });
+    }
+
 });
 
 export default app;
