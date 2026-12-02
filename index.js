@@ -322,7 +322,7 @@ app.post("/ffc/register", async (req, res) => {
     });
   }
 
-  const { email } = req.body ?? {};
+  const { email } = req.body;
 
   if (typeof email !== "string" || !email.trim()) {
     return res.status(400).json({
@@ -333,11 +333,11 @@ app.post("/ffc/register", async (req, res) => {
 
   try {
     const otp = generateOtp();
-    const emailSubject = "Your FreeFlowEdge Verification OTP";
+    const emailSubject = "Your FreeFlowCDN Verification OTP";
 
     const emailBody = `
       <div style="font-family: Arial, sans-serif;">
-        <h2>Verify your FreeFlowEdge account</h2>
+        <h2>Verify your FreeFlowCDN account</h2>
 
         <p>Your verification OTP is:</p>
 
